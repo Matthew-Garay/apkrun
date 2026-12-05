@@ -1,5 +1,6 @@
 # Instala el SDK de Android minimo en %LOCALAPPDATA%\Android\Sdk y crea el emulador "apkrun". Se ejecuta una sola vez.
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'  # en PowerShell 5.1 la barra de progreso hace Invoke-WebRequest ~100x mas lento
 $sdk = "$env:LOCALAPPDATA\Android\Sdk"
 $bin = "$sdk\cmdline-tools\latest\bin"
 $img = 'system-images;android-34;google_apis_playstore;x86_64'
@@ -13,9 +14,13 @@ if (-not (Test-Path "$bin\sdkmanager.bat")) {
     Remove-Item "$sdk\tmp", $zip -Recurse -Force
 }
 
-("y`n" * 20) | & "$bin\sdkmanager.bat" --licenses | Out-Null
+# Las licencias de Google las acepta el usuario: responde "y" a cada una.
+& "$bin\sdkmanager.bat" --licenses
 & "$bin\sdkmanager.bat" platform-tools emulator 'build-tools;34.0.0' $img
-if ($LASTEXITCODE) { throw "sdkmanager fallo (codigo $LASTEXITCODE)" }
+# sdkmanager devuelve 0 aunque se salte paquetes por licencias no aceptadas, asi que se comprueba lo instalado.
+foreach ($p in 'platform-tools\adb.exe', 'emulator\emulator.exe', 'build-tools\34.0.0\aapt2.exe', 'system-images\android-34\google_apis_playstore\x86_64') {
+    if (-not (Test-Path "$sdk\$p")) { throw "Falta $p. Vuelve a ejecutar setup.ps1 y acepta las licencias." }
+}
 
 "no" | & "$bin\avdmanager.bat" create avd -n apkrun -k $img -d pixel_6 --force
 if ($LASTEXITCODE) { throw "avdmanager fallo (codigo $LASTEXITCODE)" }
