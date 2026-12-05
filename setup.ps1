@@ -1,0 +1,33 @@
+# Instala el SDK de Android minimo en %LOCALAPPDATA%\Android\Sdk y crea el emulador "apkrun". Se ejecuta una sola vez.
+$ErrorActionPreference = 'Stop'
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+$bin = "$sdk\cmdline-tools\latest\bin"
+$img = 'system-images;android-34;google_apis_playstore;x86_64'
+
+if (-not (Test-Path "$bin\sdkmanager.bat")) {
+    $zip = "$env:TEMP\cmdline-tools.zip"
+    Invoke-WebRequest -UseBasicParsing https://dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip -OutFile $zip
+    Expand-Archive $zip "$sdk\tmp" -Force
+    New-Item -ItemType Directory -Force "$sdk\cmdline-tools" | Out-Null
+    Move-Item "$sdk\tmp\cmdline-tools" "$sdk\cmdline-tools\latest"
+    Remove-Item "$sdk\tmp", $zip -Recurse -Force
+}
+
+("y`n" * 20) | & "$bin\sdkmanager.bat" --licenses | Out-Null
+& "$bin\sdkmanager.bat" platform-tools emulator 'build-tools;34.0.0' $img
+if ($LASTEXITCODE) { throw "sdkmanager fallo (codigo $LASTEXITCODE)" }
+
+"no" | & "$bin\avdmanager.bat" create avd -n apkrun -k $img -d pixel_6 --force
+if ($LASTEXITCODE) { throw "avdmanager fallo (codigo $LASTEXITCODE)" }
+# Permite escribir con el teclado de la PC dentro de las apps.
+Add-Content "$env:USERPROFILE\.android\avd\apkrun.avd\config.ini" 'hw.keyboard=yes'
+
+# Doble clic en un .apk lo abre con apkrun.py; si falla, la ventana queda abierta para leer el error.
+$python = (Get-Command python).Source
+$cmd = "cmd /c `"`"$python`" `"$PSScriptRoot\apkrun.py`" `"%1`" || pause`""
+New-Item -Force 'HKCU:\Software\Classes\.apk' -Value 'apkrun.apk' | Out-Null
+New-Item -Force 'HKCU:\Software\Classes\apkrun.apk\shell\open\command' -Value $cmd | Out-Null
+Set-ItemProperty 'HKCU:\Software\Classes\apkrun.apk' -Name '(default)' -Value 'Aplicacion Android'
+
+& "$sdk\emulator\emulator.exe" -accel-check
+"Listo. Uso: python $PSScriptRoot\apkrun.py C:\ruta\app.apk"
