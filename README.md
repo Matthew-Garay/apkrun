@@ -14,13 +14,16 @@ Descarga el SDK de Android (~2 GB) en `%LOCALAPPDATA%\Android\Sdk`, crea el emul
 
 ## Uso
 
-Doble clic en un `.apk`, o:
+- **Ventana:** abre "apkrun" desde el menú Inicio (o `python apkrun.py`). "Instalar APK..." instala y abre un APK; la lista muestra tus apps instaladas y se abren con doble clic o Enter.
+- **Doble clic en un `.apk`**, o `python apkrun.py C:\ruta\app.apk`: lo instala y lo abre.
+
+Arranca Android si hace falta (la primera vez tarda unos minutos).
+
+## Pruebas
 
 ```powershell
-python apkrun.py C:\ruta\app.apk
+python test_apkrun.py
 ```
-
-Arranca Android si hace falta, instala el APK y lo abre.
 
 ## Limitaciones
 

@@ -34,5 +34,12 @@ New-Item -Force 'HKCU:\Software\Classes\.apk' -Value 'apkrun.apk' | Out-Null
 New-Item -Force 'HKCU:\Software\Classes\apkrun.apk\shell\open\command' -Value $cmd | Out-Null
 Set-ItemProperty 'HKCU:\Software\Classes\apkrun.apk' -Name '(default)' -Value 'Aplicacion Android'
 
+# Acceso directo "apkrun" en el menu Inicio: abre la ventana sin consola.
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\apkrun.lnk")
+$lnk.TargetPath = Join-Path (Split-Path $python) 'pythonw.exe'
+$lnk.Arguments = "`"$PSScriptRoot\apkrun.py`""
+$lnk.WorkingDirectory = $PSScriptRoot
+$lnk.Save()
+
 & "$sdk\emulator\emulator.exe" -accel-check
 "Listo. Uso: python $PSScriptRoot\apkrun.py C:\ruta\app.apk"
